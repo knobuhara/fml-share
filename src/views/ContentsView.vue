@@ -150,50 +150,36 @@
         <!-- List View -->
         <div v-else-if="viewMode === 'list'" class="videos-list">
           <div v-for="video in filteredVideos" :key="video.id || video.file_path" class="video-list-item">
-            <div class="list-thumbnail">
-              <img 
-                :src="video.thumbnail_url || 'https://via.placeholder.com/150x100?text=No+Thumbnail'"
-                :alt="video.title"
-              />
-              <div v-if="video.duration" class="video-duration-small">
-                {{ formatDuration(video.duration) }}
+            <div class="list-info-compact">
+              <h3 class="list-title-compact">{{ video.title }}</h3>
+              <div class="list-meta-compact">
+                <span v-if="video.duration" class="meta-item-compact">{{ formatDuration(video.duration) }}</span>
+                <span class="meta-item-compact">{{ formatDate(video.created_at) }}</span>
               </div>
             </div>
 
-            <div class="list-info">
-              <h3 class="list-title">{{ video.title }}</h3>
-              <p v-if="video.description" class="list-description">
-                {{ truncate(video.description, 150) }}
-              </p>
-              <div class="list-meta">
-                <span class="meta-item">📅 {{ formatDate(video.created_at) }}</span>
-                <span class="meta-item">💾 {{ formatFileSize(video.file_size) }}</span>
-                <span v-if="video.file_name" class="meta-item">📁 {{ video.file_name }}</span>
-              </div>
-            </div>
-
-            <div class="list-actions">
-              <button v-if="video.playback_url" @click="playVideo(video)" class="btn-play-small">
+            <div class="list-actions-compact">
+              <button v-if="video.playback_url" @click="playVideo(video)" class="btn-play-mini">
                 再生
               </button>
-              <button v-else class="btn-unavailable-small" disabled>
-                再生URL未設定
+              <button v-else class="btn-unavailable-mini" disabled>
+                —
               </button>
               <button 
                 v-if="video.id && (video.file_path || video.file_name)" 
                 @click="downloadVideo(video)" 
-                class="btn-download-small"
+                class="btn-download-mini"
                 :disabled="downloadingId === video.id"
               >
-                {{ downloadingId === video.id ? '中...' : 'DL' }}
+                DL
               </button>
               <button 
                 v-if="isAdmin && video.id" 
                 @click="deleteVideo(video)" 
-                class="btn-delete-small"
+                class="btn-delete-mini"
                 :disabled="deletingId === video.id"
               >
-                {{ deletingId === video.id ? '中...' : '削除' }}
+                削
               </button>
             </div>
           </div>
@@ -982,148 +968,133 @@ export default {
 .videos-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.5rem;
   margin-bottom: 2rem;
 }
 
 .video-list-item {
   display: flex;
-  gap: 1.5rem;
+  gap: 1rem;
   background: white;
-  border-radius: 10px;
+  border-radius: 5px;
   overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   transition: all 0.3s;
-  align-items: flex-start;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  min-height: 44px;
 }
 
 .video-list-item:hover {
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: #fafafa;
 }
 
-.list-thumbnail {
-  position: relative;
-  flex-shrink: 0;
-  width: 150px;
-  height: 100px;
-  background: #000;
-  border-radius: 10px 0 0 10px;
-  overflow: hidden;
+.list-info-compact {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
 }
 
-.list-thumbnail img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.video-duration-small {
-  position: absolute;
-  bottom: 5px;
-  right: 5px;
-  background: rgba(0, 0, 0, 0.7);
-  color: white;
-  padding: 0.2rem 0.4rem;
-  border-radius: 2px;
-  font-size: 0.75rem;
+.list-title-compact {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #333;
+  line-height: 1.3;
+  word-break: break-word;
   font-weight: 600;
 }
 
-.list-info {
-  flex: 1;
-  padding: 1rem;
-  min-width: 0;
-}
-
-.list-title {
-  margin: 0 0 0.3rem 0;
-  font-size: 1rem;
-  color: #333;
-  line-height: 1.4;
-  word-break: break-word;
-}
-
-.list-description {
-  margin: 0 0 0.5rem 0;
-  color: #666;
-  font-size: 0.9rem;
-  line-height: 1.4;
-  word-break: break-word;
-}
-
-.list-meta {
+.list-meta-compact {
   display: flex;
-  gap: 1.5rem;
-  font-size: 0.8rem;
+  gap: 1rem;
+  font-size: 0.75rem;
   color: #999;
   flex-wrap: wrap;
 }
 
-.list-actions {
-  display: flex;
-  gap: 0.5rem;
-  padding: 1rem;
-  flex-shrink: 0;
-}
-
-.btn-play-small,
-.btn-unavailable-small,
-.btn-download-small,
-.btn-delete-small {
-  padding: 0.4rem 0.8rem;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 0.85rem;
-  transition: all 0.3s;
+.meta-item-compact {
   white-space: nowrap;
 }
 
-.btn-play-small {
+.list-actions-compact {
+  display: flex;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.btn-play-mini,
+.btn-unavailable-mini,
+.btn-download-mini,
+.btn-delete-mini {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  background: white;
+  color: #333;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.75rem;
+  transition: all 0.2s;
+  white-space: nowrap;
+  min-width: 32px;
+  text-align: center;
+}
+
+.btn-play-mini {
   background: #667eea;
   color: white;
+  border-color: #667eea;
 }
 
-.btn-play-small:hover {
+.btn-play-mini:hover {
   background: #5568d3;
+  border-color: #5568d3;
 }
 
-.btn-unavailable-small {
-  background: #bbb;
-  color: white;
+.btn-unavailable-mini {
+  background: #f0f0f0;
+  color: #999;
   cursor: not-allowed;
-  opacity: 0.6;
+  border-color: #ddd;
 }
 
-.btn-download-small {
+.btn-download-mini {
   background: #27ae60;
   color: white;
+  border-color: #27ae60;
 }
 
-.btn-download-small:hover:not(:disabled) {
+.btn-download-mini:hover:not(:disabled) {
   background: #229954;
+  border-color: #229954;
 }
 
-.btn-download-small:disabled {
-  background: #95a5a6;
+.btn-download-mini:disabled {
+  background: #bbb;
+  border-color: #bbb;
   cursor: not-allowed;
-  opacity: 0.8;
+  opacity: 0.7;
 }
 
-.btn-delete-small {
+.btn-delete-mini {
   background: #e74c3c;
   color: white;
+  border-color: #e74c3c;
 }
 
-.btn-delete-small:hover:not(:disabled) {
+.btn-delete-mini:hover:not(:disabled) {
   background: #c0392b;
+  border-color: #c0392b;
 }
 
-.btn-delete-small:disabled {
-  background: #95a5a6;
+.btn-delete-mini:disabled {
+  background: #bbb;
+  border-color: #bbb;
   cursor: not-allowed;
-  opacity: 0.8;
+  opacity: 0.7;
 }
 
 .video-card {
@@ -1564,21 +1535,6 @@ export default {
     gap: 1rem;
   }
 
-  .video-list-item {
-    flex-direction: column;
-  }
-
-  .list-thumbnail {
-    width: 100%;
-    border-radius: 10px 10px 0 0;
-  }
-
-  .list-actions {
-    width: 100%;
-    padding: 0.5rem 1rem;
-    flex-wrap: wrap;
-  }
-
   .filters {
     flex-direction: column;
   }
@@ -1599,6 +1555,27 @@ export default {
   .btn-view-toggle {
     flex: 1;
     min-width: 100px;
+  }
+
+  .video-list-item {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .list-title-compact {
+    font-size: 0.9rem;
+  }
+
+  .list-actions-compact {
+    gap: 0.2rem;
+  }
+
+  .btn-play-mini,
+  .btn-unavailable-mini,
+  .btn-download-mini,
+  .btn-delete-mini {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.7rem;
+    min-width: 28px;
   }
 }
 </style>
