@@ -33,6 +33,35 @@
         />
       </div>
 
+      <div class="controls">
+        <div class="sort-controls">
+          <label for="sort-select">ソート:</label>
+          <select v-model="sortBy" id="sort-select" class="sort-select" @change="filterVideos">
+            <option value="name-asc">名前 (昇順)</option>
+            <option value="name-desc">名前 (降順)</option>
+            <option value="date-asc">更新日 (昇順)</option>
+            <option value="date-desc">更新日 (降順)</option>
+          </select>
+        </div>
+
+        <div class="view-toggle">
+          <button 
+            @click="viewMode = 'grid'" 
+            :class="['btn-view-toggle', { active: viewMode === 'grid' }]"
+            title="グリッド表示"
+          >
+            ⊞ グリッド
+          </button>
+          <button 
+            @click="viewMode = 'list'" 
+            :class="['btn-view-toggle', { active: viewMode === 'list' }]"
+            title="リスト表示"
+          >
+            ☰ リスト
+          </button>
+        </div>
+      </div>
+
       <div v-if="loading" class="loading">
         <div class="spinner"></div>
         <p>動画を読み込み中...</p>
@@ -59,59 +88,114 @@
         <p>動画がありません</p>
       </div>
 
-      <div v-else class="videos-grid">
-        <div v-for="video in filteredVideos" :key="video.id || video.file_path" class="video-card">
-          <div class="video-thumbnail">
-            <img 
-              :src="video.thumbnail_url || 'https://via.placeholder.com/300x200?text=No+Thumbnail'"
-              :alt="video.title"
-            />
-            <div v-if="video.duration" class="video-duration">
-              {{ formatDuration(video.duration) }}
+      <div v-else :class="['videos-container', viewMode]">
+        <!-- Grid View -->
+        <div v-if="viewMode === 'grid'" class="videos-grid">
+          <div v-for="video in filteredVideos" :key="video.id || video.file_path" class="video-card">
+            <div class="video-thumbnail">
+              <img 
+                :src="video.thumbnail_url || 'https://via.placeholder.com/300x200?text=No+Thumbnail'"
+                :alt="video.title"
+              />
+              <div v-if="video.duration" class="video-duration">
+                {{ formatDuration(video.duration) }}
+              </div>
             </div>
-          </div>
-          
-          <div class="video-info">
-            <h3 class="video-title">{{ video.title }}</h3>
-            <p v-if="video.description" class="video-description">
-              {{ truncate(video.description, 100) }}
-            </p>
-            <div class="video-meta">
-              <span class="meta-item">
-                <i>📅</i> {{ formatDate(video.created_at) }}
-              </span>
-              <span class="meta-item">
-                <i>💾</i> {{ formatFileSize(video.file_size) }}
-              </span>
+            
+            <div class="video-info">
+              <h3 class="video-title">{{ video.title }}</h3>
+              <p v-if="video.description" class="video-description">
+                {{ truncate(video.description, 100) }}
+              </p>
+              <div class="video-meta">
+                <span class="meta-item">
+                  <i>📅</i> {{ formatDate(video.created_at) }}
+                </span>
+                <span class="meta-item">
+                  <i>💾</i> {{ formatFileSize(video.file_size) }}
+                </span>
+              </div>
+              <p v-if="video.file_name" class="video-description">{{ video.file_name }}</p>
             </div>
-            <p v-if="video.file_name" class="video-description">{{ video.file_name }}</p>
-          </div>
 
-          <div class="video-actions">
-            <button v-if="video.playback_url" @click="playVideo(video)" class="btn-play">
-              再生
-            </button>
-            <button v-else class="btn-unavailable" disabled>
-              再生URL未設定
-            </button>
-            <button 
-              v-if="video.id && (video.file_path || video.file_name)" 
-              @click="downloadVideo(video)" 
-              class="btn-download"
-              :disabled="downloadingId === video.id"
-            >
-              <span v-if="downloadingId === video.id" class="btn-spinner"></span>
-              {{ downloadingId === video.id ? 'ダウンロード中...' : 'ダウンロード' }}
-            </button>
-            <button 
-              v-if="isAdmin && video.id" 
-              @click="deleteVideo(video)" 
-              class="btn-delete"
-              :disabled="deletingId === video.id"
-            >
-              <span v-if="deletingId === video.id" class="btn-spinner"></span>
-              {{ deletingId === video.id ? '削除中...' : '削除' }}
-            </button>
+            <div class="video-actions">
+              <button v-if="video.playback_url" @click="playVideo(video)" class="btn-play">
+                再生
+              </button>
+              <button v-else class="btn-unavailable" disabled>
+                再生URL未設定
+              </button>
+              <button 
+                v-if="video.id && (video.file_path || video.file_name)" 
+                @click="downloadVideo(video)" 
+                class="btn-download"
+                :disabled="downloadingId === video.id"
+              >
+                <span v-if="downloadingId === video.id" class="btn-spinner"></span>
+                {{ downloadingId === video.id ? 'ダウンロード中...' : 'ダウンロード' }}
+              </button>
+              <button 
+                v-if="isAdmin && video.id" 
+                @click="deleteVideo(video)" 
+                class="btn-delete"
+                :disabled="deletingId === video.id"
+              >
+                <span v-if="deletingId === video.id" class="btn-spinner"></span>
+                {{ deletingId === video.id ? '削除中...' : '削除' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- List View -->
+        <div v-else-if="viewMode === 'list'" class="videos-list">
+          <div v-for="video in filteredVideos" :key="video.id || video.file_path" class="video-list-item">
+            <div class="list-thumbnail">
+              <img 
+                :src="video.thumbnail_url || 'https://via.placeholder.com/150x100?text=No+Thumbnail'"
+                :alt="video.title"
+              />
+              <div v-if="video.duration" class="video-duration-small">
+                {{ formatDuration(video.duration) }}
+              </div>
+            </div>
+
+            <div class="list-info">
+              <h3 class="list-title">{{ video.title }}</h3>
+              <p v-if="video.description" class="list-description">
+                {{ truncate(video.description, 150) }}
+              </p>
+              <div class="list-meta">
+                <span class="meta-item">📅 {{ formatDate(video.created_at) }}</span>
+                <span class="meta-item">💾 {{ formatFileSize(video.file_size) }}</span>
+                <span v-if="video.file_name" class="meta-item">📁 {{ video.file_name }}</span>
+              </div>
+            </div>
+
+            <div class="list-actions">
+              <button v-if="video.playback_url" @click="playVideo(video)" class="btn-play-small">
+                再生
+              </button>
+              <button v-else class="btn-unavailable-small" disabled>
+                再生URL未設定
+              </button>
+              <button 
+                v-if="video.id && (video.file_path || video.file_name)" 
+                @click="downloadVideo(video)" 
+                class="btn-download-small"
+                :disabled="downloadingId === video.id"
+              >
+                {{ downloadingId === video.id ? '中...' : 'DL' }}
+              </button>
+              <button 
+                v-if="isAdmin && video.id" 
+                @click="deleteVideo(video)" 
+                class="btn-delete-small"
+                :disabled="deletingId === video.id"
+              >
+                {{ deletingId === video.id ? '中...' : '削除' }}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -206,6 +290,8 @@ export default {
       videos: [],
       filteredVideos: [],
       searchQuery: '',
+      sortBy: 'date-desc',
+      viewMode: 'grid',
       loading: true,
       error: null,
       userName: 'ユーザー',
@@ -230,6 +316,9 @@ export default {
   },
   watch: {
     searchQuery() {
+      this.filterVideos()
+    },
+    sortBy() {
       this.filterVideos()
     }
   },
@@ -259,15 +348,34 @@ export default {
     },
 
     filterVideos() {
-      if (!this.searchQuery) {
-        this.filteredVideos = this.videos
-      } else {
+      let filtered = this.videos
+
+      // Apply search filter
+      if (this.searchQuery) {
         const query = this.searchQuery.toLowerCase()
-        this.filteredVideos = this.videos.filter(video =>
+        filtered = filtered.filter(video =>
           video.title.toLowerCase().includes(query) ||
           (video.description && video.description.toLowerCase().includes(query))
         )
       }
+
+      // Apply sorting
+      filtered.sort((a, b) => {
+        switch (this.sortBy) {
+          case 'name-asc':
+            return a.title.localeCompare(b.title, 'ja')
+          case 'name-desc':
+            return b.title.localeCompare(a.title, 'ja')
+          case 'date-asc':
+            return new Date(a.created_at) - new Date(b.created_at)
+          case 'date-desc':
+            return new Date(b.created_at) - new Date(a.created_at)
+          default:
+            return 0
+        }
+      })
+
+      this.filteredVideos = filtered
     },
 
     playVideo(video) {
@@ -691,6 +799,70 @@ export default {
   opacity: 0.8;
 }
 
+.controls {
+  display: flex;
+  gap: 2rem;
+  margin-bottom: 2rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sort-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.sort-controls label {
+  font-weight: 600;
+  color: #333;
+}
+
+.sort-select {
+  padding: 0.5rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: white;
+  color: #333;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+
+.sort-select:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 5px rgba(102, 126, 234, 0.1);
+}
+
+.view-toggle {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-view-toggle {
+  padding: 0.5rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: white;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.btn-view-toggle:hover {
+  border-color: #667eea;
+  color: #667eea;
+}
+
+.btn-view-toggle.active {
+  background: #667eea;
+  color: white;
+  border-color: #667eea;
+}
+
 .loading,
 .error {
   text-align: center;
@@ -805,6 +977,153 @@ export default {
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 2rem;
   margin-bottom: 2rem;
+}
+
+.videos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.video-list-item {
+  display: flex;
+  gap: 1.5rem;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s;
+  align-items: flex-start;
+}
+
+.video-list-item:hover {
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+}
+
+.list-thumbnail {
+  position: relative;
+  flex-shrink: 0;
+  width: 150px;
+  height: 100px;
+  background: #000;
+  border-radius: 10px 0 0 10px;
+  overflow: hidden;
+}
+
+.list-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-duration-small {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 0.2rem 0.4rem;
+  border-radius: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.list-info {
+  flex: 1;
+  padding: 1rem;
+  min-width: 0;
+}
+
+.list-title {
+  margin: 0 0 0.3rem 0;
+  font-size: 1rem;
+  color: #333;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.list-description {
+  margin: 0 0 0.5rem 0;
+  color: #666;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.list-meta {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.8rem;
+  color: #999;
+  flex-wrap: wrap;
+}
+
+.list-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding: 1rem;
+  flex-shrink: 0;
+}
+
+.btn-play-small,
+.btn-unavailable-small,
+.btn-download-small,
+.btn-delete-small {
+  padding: 0.4rem 0.8rem;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+  transition: all 0.3s;
+  white-space: nowrap;
+}
+
+.btn-play-small {
+  background: #667eea;
+  color: white;
+}
+
+.btn-play-small:hover {
+  background: #5568d3;
+}
+
+.btn-unavailable-small {
+  background: #bbb;
+  color: white;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-download-small {
+  background: #27ae60;
+  color: white;
+}
+
+.btn-download-small:hover:not(:disabled) {
+  background: #229954;
+}
+
+.btn-download-small:disabled {
+  background: #95a5a6;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.btn-delete-small {
+  background: #e74c3c;
+  color: white;
+}
+
+.btn-delete-small:hover:not(:disabled) {
+  background: #c0392b;
+}
+
+.btn-delete-small:disabled {
+  background: #95a5a6;
+  cursor: not-allowed;
+  opacity: 0.8;
 }
 
 .video-card {
@@ -1234,9 +1553,30 @@ export default {
     gap: 1rem;
   }
 
+  .controls {
+    flex-direction: column;
+    gap: 1rem;
+    justify-content: flex-start;
+  }
+
   .videos-grid {
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 1rem;
+  }
+
+  .video-list-item {
+    flex-direction: column;
+  }
+
+  .list-thumbnail {
+    width: 100%;
+    border-radius: 10px 10px 0 0;
+  }
+
+  .list-actions {
+    width: 100%;
+    padding: 0.5rem 1rem;
+    flex-wrap: wrap;
   }
 
   .filters {
@@ -1247,6 +1587,18 @@ export default {
   .btn-refresh,
   .btn-upload {
     width: 100%;
+  }
+
+  .sort-controls,
+  .view-toggle {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .sort-select,
+  .btn-view-toggle {
+    flex: 1;
+    min-width: 100px;
   }
 }
 </style>
